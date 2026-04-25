@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "authors": [],
+      "categories": [],
+      "content": null,
+      "description": "First entry in UTF-16",
+      "enclosures": [],
+      "id": null,
+      "link": "https://example.com/entry1",
+      "links": [],
+      "media": [],
+      "published": "2024-01-03T12:00:00+00:00",
+      "title": "UTF-16 Entry 1",
+      "updated": null
+    }
+  ],
+  "feed": {
+    "authors": [],
+    "categories": [],
+    "description": "A feed encoded in UTF-16",
+    "generator": null,
+    "icon": null,
+    "id": null,
+    "image": null,
+    "language": null,
+    "link": "https://example.com/",
+    "links": [],
+    "logo": null,
+    "title": "UTF-16 Encoded Feed",
+    "updated": null
+  }
+}

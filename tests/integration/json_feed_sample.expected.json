@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "authors": [
+        {
+          "email": null,
+          "link": null,
+          "name": "Jane Smith"
+        }
+      ],
+      "categories": [
+        {
+          "label": null,
+          "scheme": null,
+          "term": "test"
+        },
+        {
+          "label": null,
+          "scheme": null,
+          "term": "json"
+        },
+        {
+          "label": null,
+          "scheme": null,
+          "term": "feed"
+        }
+      ],
+      "content": "<p>This is the first item in our JSON feed.</p>",
+      "description": "First item summary",
+      "enclosures": [],
+      "id": "https://example.org/item1",
+      "link": "https://example.org/item1",
+      "links": [],
+      "media": [],
+      "published": "2024-01-15T12:00:00+00:00",
+      "title": "First JSON Feed Item",
+      "updated": "2024-01-15T13:00:00+00:00"
+    },
+    {
+      "authors": [],
+      "categories": [
+        {
+          "label": null,
+          "scheme": null,
+          "term": "example"
+        }
+      ],
+      "content": "This is plain text content for the second item.",
+      "description": null,
+      "enclosures": [],
+      "id": "https://example.org/item2",
+      "link": "https://example.org/item2",
+      "links": [],
+      "media": [],
+      "published": "2024-01-14T10:30:00+00:00",
+      "title": "Second JSON Feed Item",
+      "updated": null
+    }
+  ],
+  "feed": {
+    "authors": [
+      {
+        "email": null,
+        "link": "https://example.org/john",
+        "name": "John Doe"
+      }
+    ],
+    "categories": [],
+    "description": "An example JSON Feed for testing",
+    "generator": null,
+    "icon": null,
+    "id": null,
+    "image": null,
+    "language": "en-US",
+    "link": "https://example.org/",
+    "links": [
+      {
+        "href": "https://example.org/feed.json",
+        "rel": "self",
+        "title": null,
+        "type": "application/json"
+      }
+    ],
+    "logo": "https://example.org/icon.png",
+    "title": "Example JSON Feed",
+    "updated": null
+  }
+}
