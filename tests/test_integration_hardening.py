@@ -40,13 +40,17 @@ def test_hardening_snapshot(feed_path: Path):
     assert parsed == expected
 
 
-def test_truncated_feed_raises():
-    """osm-pl.xml is truncated mid-CDATA; unrecoverable without libxml-level leniency.
-    Documented as known-fail; parser raises FeedParseError rather than emitting garbage.
-    """
+def test_truncated_feed_returns_partial():
+    """osm-pl.xml is truncated mid-CDATA. The parser used to raise on
+    the malformed tail; it now treats a reader error mid-stream as
+    EOF and returns the entries already collected before the cut.
+    Callers (e.g. scraper-enrichment-rss capping HTTP bodies at 8 MB)
+    rely on this — a truncated body means partial enrichment, not a
+    lost run."""
     data = (_INTEGRATION_DIR / "osm-pl.xml").read_bytes()
-    with pytest.raises(ValueError):
-        parse(data)
+    feed = parse(data)
+    assert feed.title is not None
+    assert len(feed.entries) > 0
 
 
 def test_html_raises_not_a_feed():
