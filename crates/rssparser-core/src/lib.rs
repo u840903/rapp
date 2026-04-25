@@ -110,4 +110,36 @@ mod tests {
     fn non_feed_json_errors() {
         let _ = parse(br#"{"foo":1}"#).unwrap_err();
     }
+
+    #[test]
+    fn rss_recovers_from_truncated_tail() {
+        // Body cut off mid-tag (HTTP body byte cap, ulimited streams,
+        // OOM-defensive truncation in the caller). We want the entries
+        // already parsed before the cut, not a hard failure.
+        let xml = br#"<?xml version="1.0"?>
+<rss version="2.0"><channel>
+  <title>Example</title>
+  <item><title>Episode 1</title></item>
+  <item><title>Episode 2</title></item>
+  <item><title>Episode 3</title><descripti"#;
+        let feed = parse(xml).unwrap();
+        assert_eq!(feed.title.as_deref(), Some("Example"));
+        // Items 1 and 2 should be there; item 3 was cut mid-tag.
+        let titles: Vec<_> = feed.entries.iter().map(|e| e.title.as_deref()).collect();
+        assert!(titles.contains(&Some("Episode 1")));
+        assert!(titles.contains(&Some("Episode 2")));
+    }
+
+    #[test]
+    fn atom_recovers_from_truncated_tail() {
+        let xml = br#"<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Example</title>
+  <entry><title>Post 1</title></entry>
+  <entry><title>Post 2</title><su"#;
+        let feed = parse(xml).unwrap();
+        assert_eq!(feed.title.as_deref(), Some("Atom Example"));
+        let titles: Vec<_> = feed.entries.iter().map(|e| e.title.as_deref()).collect();
+        assert!(titles.contains(&Some("Post 1")));
+    }
 }

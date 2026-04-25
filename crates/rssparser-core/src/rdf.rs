@@ -22,7 +22,13 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
     let mut text_buf = String::new();
 
     loop {
-        match reader.read_event_into(&mut buf)? {
+        // Tolerate truncated / malformed tails — return what we
+        // already collected instead of failing the whole parse.
+        let event = match reader.read_event_into(&mut buf) {
+            Ok(ev) => ev,
+            Err(_) => break,
+        };
+        match event {
             Event::Start(e) => {
                 let raw_name = e.name();
                 let local = local_name(raw_name.as_ref()).to_vec();

@@ -31,7 +31,16 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
     let mut cdata_active = false;
 
     loop {
-        match reader.read_event_into(&mut buf)? {
+        // Tolerate truncated / malformed tails: callers commonly feed
+        // us a body that was cut off mid-tag (e.g. byte-capped HTTP
+        // streams). When that happens we want whatever entries already
+        // parsed cleanly, not a hard failure that throws the whole
+        // feed away.
+        let event = match reader.read_event_into(&mut buf) {
+            Ok(ev) => ev,
+            Err(_) => break,
+        };
+        match event {
             Event::Start(e) => {
                 let raw_name = e.name();
                 let prefix = namespace_prefix(raw_name.as_ref()).map(|p| p.to_vec());

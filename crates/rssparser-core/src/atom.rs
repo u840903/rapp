@@ -26,7 +26,12 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
 
     loop {
         let pos_before = reader.buffer_position() as usize;
-        let event = reader.read_event_into(&mut buf)?;
+        // Tolerate truncated / malformed tails — return what we
+        // already collected instead of failing the whole parse.
+        let event = match reader.read_event_into(&mut buf) {
+            Ok(ev) => ev,
+            Err(_) => break,
+        };
         match event {
             Event::Start(e) => {
                 let raw_name = e.name();
