@@ -16,7 +16,10 @@ PHASE4_FIXTURES = [
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc):
-    feeds = [(_INTEGRATION_DIR / name, expected_suffix) for name, expected_suffix in PHASE4_FIXTURES]
+    feeds = [
+        (_INTEGRATION_DIR / name, expected_suffix)
+        for name, expected_suffix in PHASE4_FIXTURES
+    ]
     metafunc.parametrize(
         ("feed_path", "expected_suffix"),
         feeds,
