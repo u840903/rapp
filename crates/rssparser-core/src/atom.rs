@@ -22,7 +22,7 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
     let mut current_author: Option<Person> = None;
     let mut in_contributor = false;
     let mut text_buf = String::new();
-    let mut xhtml_buf: Option<(usize, i32)> = None; // (start byte pos, depth counter for nested div)
+    let mut xhtml_buf: Option<usize> = None; // start byte pos of an open xhtml content/summary
 
     loop {
         let pos_before = reader.buffer_position() as usize;
@@ -38,10 +38,9 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                 let local = local_name(raw_name.as_ref()).to_vec();
                 let kind = classify(&local, &stack);
 
-                // If we're already inside an xhtml block, count depth and skip normal handling
-                if let Some((_, depth)) = xhtml_buf.as_mut() {
-                    *depth += 1;
-                    stack.push(ElementKind::XhtmlPassthrough);
+                // Inside an xhtml block: track the tag so its end can be matched, skip normal handling
+                if xhtml_buf.is_some() {
+                    stack.push(ElementKind::XhtmlPassthrough(raw_name.as_ref().to_vec()));
                     continue;
                 }
 
@@ -59,7 +58,7 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                         if let Some(ty) = attr_value(e.attributes(), b"type") {
                             if ty == "xhtml" {
                                 let end_of_open = reader.buffer_position() as usize;
-                                xhtml_buf = Some((end_of_open, 0));
+                                xhtml_buf = Some(end_of_open);
                             }
                         }
                     }
@@ -109,18 +108,28 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                     text_buf.push_str(&String::from_utf8_lossy(t.as_ref()));
                 }
             }
-            Event::End(_) => {
+            Event::End(e) => {
+                if xhtml_buf.is_some() {
+                    // Unclosed xhtml tags (<br>) never get an end tag; drop them
+                    // until we reach the frame this end tag actually closes, so
+                    // </content> can't be mistaken for one of them.
+                    let raw_name = e.name();
+                    while let Some(ElementKind::XhtmlPassthrough(open)) = stack.last() {
+                        if open.as_slice() == raw_name.as_ref() {
+                            break;
+                        }
+                        stack.pop();
+                    }
+                }
+
                 let kind = stack.pop().unwrap_or(ElementKind::Unknown);
 
-                if matches!(kind, ElementKind::XhtmlPassthrough) {
-                    if let Some((_, depth)) = xhtml_buf.as_mut() {
-                        *depth -= 1;
-                    }
+                if matches!(kind, ElementKind::XhtmlPassthrough(_)) {
                     continue;
                 }
 
                 // Check if this End closes an xhtml content/summary.
-                if let Some((start, _)) = xhtml_buf.take() {
+                if let Some(start) = xhtml_buf.take() {
                     if matches!(kind, ElementKind::Content | ElementKind::Summary) {
                         let end = pos_before;
                         let raw = &data[start..end];
@@ -143,7 +152,7 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                         continue;
                     } else {
                         // xhtml was active but this end doesn't close content/summary — shouldn't happen
-                        xhtml_buf = Some((0, 0));
+                        xhtml_buf = Some(0);
                     }
                 }
 
@@ -188,7 +197,8 @@ enum ElementKind {
     Name,
     Email,
     Uri,
-    XhtmlPassthrough,
+    /// Element nested in xhtml content/summary; holds the raw tag name.
+    XhtmlPassthrough(Vec<u8>),
     Unknown,
 }
 
@@ -476,6 +486,19 @@ mod tests {
         let out = extract_xhtml_inner(raw);
         assert!(out.contains("<p>Hello</p>"));
         assert!(!out.contains("<div"));
+    }
+
+    #[test]
+    fn unclosed_xhtml_tag_does_not_drop_entry() {
+        let xml = br#"<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry><title>A</title><content type="xhtml"><div>hi<br>there</div></content></entry>
+  <entry><title>B</title></entry>
+  <entry><title>C</title></entry>
+</feed>"#;
+        let feed = parse(xml).unwrap();
+        let titles: Vec<_> = feed.entries.iter().map(|e| e.title.as_deref()).collect();
+        assert_eq!(titles, vec![Some("A"), Some("B"), Some("C")]);
+        assert_eq!(feed.entries[0].content.as_deref(), Some("hi<br>there"));
     }
 
     #[test]
