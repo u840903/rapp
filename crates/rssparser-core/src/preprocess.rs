@@ -5,7 +5,7 @@
 
 use encoding_rs::{Encoding, UTF_16BE, UTF_16LE, UTF_8};
 use once_cell::sync::Lazy;
-use regex::bytes::Regex;
+use regex::bytes::{Captures, Regex};
 
 use crate::error::ParseError;
 
@@ -15,8 +15,14 @@ static RE_XML_DECL_ENCODING: Lazy<Regex> = Lazy::new(|| {
 static RE_DOUBLE_XML_DECL: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)<\?xml\?xml\s+").unwrap());
 static RE_DOUBLE_CLOSE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\?\?>\s*").unwrap());
+// Markup that can hold an attribute. CDATA sections and comments are matched
+// too so the tag pattern never looks inside them.
+static RE_TAG_OR_OPAQUE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?s)<!\[CDATA\[.*?\]\]>|<!--.*?-->|<[A-Za-z][^<>]*>").unwrap()
+});
+// Quoted values are matched first so an `a=b` inside one is left alone.
 static RE_UNQUOTED_ATTR: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r#"(\s+[\w:]+)=([^\s>"']+)"#).unwrap());
+    Lazy::new(|| Regex::new(r#""[^"]*"|'[^']*'|(\s+[\w:]+)=([^\s>"']+)"#).unwrap());
 static RE_UTF16_ENCODING: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r#"(?i)(<\?xml[^>]*encoding=["'])utf-16(-le|-be)?(["'][^>]*\?>)"#).unwrap()
 });
@@ -222,9 +228,32 @@ fn fix_malformed_bytes(input: &[u8], actual_encoding: &str) -> Vec<u8> {
     let mut out = header;
     out.extend_from_slice(tail);
 
-    // Rss:version=2.0 and similar unquoted-attr patterns can appear anywhere.
+    // Rss:version=2.0 and similar unquoted-attr patterns can appear in any
+    // tag, but only inside tags: text, CDATA and comments are left untouched.
+    RE_TAG_OR_OPAQUE
+        .replace_all(&out, |m: &Captures| {
+            let tag = &m[0];
+            if tag.starts_with(b"<!") {
+                tag.to_vec()
+            } else {
+                quote_unquoted_attrs(tag)
+            }
+        })
+        .into_owned()
+}
+
+fn quote_unquoted_attrs(tag: &[u8]) -> Vec<u8> {
     RE_UNQUOTED_ATTR
-        .replace_all(&out, &br#"$1="$2""#[..])
+        .replace_all(tag, |c: &Captures| match (c.get(1), c.get(2)) {
+            (Some(name), Some(value)) => {
+                let mut out = name.as_bytes().to_vec();
+                out.extend_from_slice(b"=\"");
+                out.extend_from_slice(value.as_bytes());
+                out.push(b'"');
+                out
+            }
+            _ => c[0].to_vec(),
+        })
         .into_owned()
 }
 
@@ -252,6 +281,23 @@ mod tests {
         let input = br#"<?xml version="1.0"?><rss rss:version=2.0><channel/></rss>"#;
         let out = prepare(input).unwrap();
         assert!(find_bytes(&out, br#"rss:version="2.0""#).is_some());
+    }
+
+    #[test]
+    fn unquoted_attr_fix_leaves_text_alone() {
+        // "rss:" in the channel description triggers the fixup pass.
+        let input = br#"<?xml version="1.0"?><rss><channel><description>Subscribe via RSS: anywhere</description><item><title>Why E=mc2 matters</title><description><![CDATA[<b a=1>x</b>]]></description></item></channel></rss>"#;
+        let out = prepare(input).unwrap();
+        assert!(find_bytes(&out, b"Why E=mc2 matters").is_some());
+        assert!(find_bytes(&out, b"<b a=1>").is_some());
+    }
+
+    #[test]
+    fn unquoted_attr_fix_leaves_quoted_values_alone() {
+        let input = br#"<?xml version="1.0"?><rss rss:version=2.0><channel><link href="x a=b" rel=self /></channel></rss>"#;
+        let out = prepare(input).unwrap();
+        assert!(find_bytes(&out, br#"rss:version="2.0""#).is_some());
+        assert!(find_bytes(&out, br#"href="x a=b" rel="self" />"#).is_some());
     }
 
     #[test]
