@@ -1,4 +1,4 @@
-use chrono::{DateTime, FixedOffset, Utc};
+use chrono::{DateTime, Duration, FixedOffset, Utc};
 
 pub fn normalize(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
@@ -6,24 +6,37 @@ pub fn normalize(raw: &str) -> Option<String> {
         return None;
     }
 
-    if let Some(dt) = parse(trimmed) {
+    // 24:00 is midnight at the end of the day: parse it as 00:00 and roll
+    // forward a day.
+    let parsed = match fix_hour_24(trimmed) {
+        Some(fixed) => parse_lenient(&fixed).map(|dt| dt + Duration::days(1)),
+        None => parse_lenient(trimmed),
+    };
+    if let Some(dt) = parsed {
         return Some(format_utc(dt));
-    }
-
-    // Fallback fixups. Mirror the _RE_* regexes from the legacy parser.
-    if let Some(fixed) = fix_iso_variants(trimmed) {
-        if let Some(dt) = parse(&fixed) {
-            return Some(format_utc(dt));
-        }
-    }
-    if let Some(fixed) = fix_rfc822_variants(trimmed) {
-        if let Some(dt) = parse(&fixed) {
-            return Some(format_utc(dt));
-        }
     }
 
     // Give up — return the raw string so callers still see something.
     Some(trimmed.to_string())
+}
+
+fn parse_lenient(s: &str) -> Option<DateTime<FixedOffset>> {
+    if let Some(dt) = parse(s) {
+        return Some(dt);
+    }
+
+    // Fallback fixups. Mirror the _RE_* regexes from the legacy parser.
+    if let Some(fixed) = fix_iso_variants(s) {
+        if let Some(dt) = parse(&fixed) {
+            return Some(dt);
+        }
+    }
+    if let Some(fixed) = fix_rfc822_variants(s) {
+        if let Some(dt) = parse(&fixed) {
+            return Some(dt);
+        }
+    }
+    None
 }
 
 fn parse(s: &str) -> Option<DateTime<FixedOffset>> {
@@ -46,9 +59,6 @@ fn fix_rfc822_variants(s: &str) -> Option<String> {
 }
 
 fn fix_iso_variants(s: &str) -> Option<String> {
-    if let Some(fixed) = fix_hour_24(s) {
-        return Some(fixed);
-    }
     if let Some(fixed) = fix_tz_no_colon(s) {
         return Some(fixed);
     }
@@ -184,6 +194,18 @@ mod tests {
         assert_eq!(
             normalize("2024-09-26T00:00:00").unwrap(),
             "2024-09-26T00:00:00+00:00"
+        );
+    }
+
+    #[test]
+    fn hour_24_rolls_over_to_next_day() {
+        assert_eq!(
+            normalize("2024-09-26T24:00:00Z").unwrap(),
+            "2024-09-27T00:00:00+00:00"
+        );
+        assert_eq!(
+            normalize("Thu, 26 Sep 2024 24:00:00 +0000").unwrap(),
+            "2024-09-27T00:00:00+00:00"
         );
     }
 
