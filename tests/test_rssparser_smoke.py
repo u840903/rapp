@@ -41,6 +41,7 @@ def test_to_dict_has_expected_feed_keys():
         "image",
         "icon",
         "logo",
+        "itunes_image",
         "authors",
         "categories",
     }

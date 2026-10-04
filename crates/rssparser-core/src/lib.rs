@@ -151,4 +151,27 @@ mod tests {
         let titles: Vec<_> = feed.entries.iter().map(|e| e.title.as_deref()).collect();
         assert!(titles.contains(&Some("Post 1")));
     }
+
+    #[test]
+    fn rss_itunes_image_and_duration() {
+        let xml = br#"<?xml version="1.0"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+  <title>Show</title>
+  <itunes:image href="https://img.example/show.jpg"/>
+  <item>
+    <title>Episode 1</title>
+    <itunes:image href="https://img.example/ep1.jpg"></itunes:image>
+    <itunes:duration>1:00</itunes:duration>
+  </item>
+  <item><title>Episode 2</title></item>
+</channel></rss>"#;
+        let feed = parse(xml).unwrap();
+        assert_eq!(feed.itunes_image.as_deref(), Some("https://img.example/show.jpg"));
+        assert!(feed.image.is_none());
+        let e = &feed.entries[0];
+        assert_eq!(e.itunes_image.as_deref(), Some("https://img.example/ep1.jpg"));
+        assert_eq!(e.itunes_duration.as_deref(), Some("1:00"));
+        assert_eq!(feed.entries[1].itunes_image, None);
+        assert_eq!(feed.entries[1].itunes_duration, None);
+    }
 }

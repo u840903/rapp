@@ -64,7 +64,9 @@ entry.content      # Optional[str]
 entry.published    # Optional[str]   # UTC ISO-8601
 entry.updated      # Optional[str]
 entry.id           # Optional[str]
-# to_dict() also returns: authors, categories, enclosures, media (see full schema in tests/integration/)
+# to_dict() also returns: authors, categories, enclosures, media,
+# itunes_image, itunes_duration (raw string) — feed dict adds itunes_image
+# (see full schema in tests/integration/)
 ```
 
 `feed.to_dict()` and `entry.to_dict()` return nested dicts with the full schema.

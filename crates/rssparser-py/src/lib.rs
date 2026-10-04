@@ -134,6 +134,7 @@ fn feed_to_dict<'py>(py: Python<'py>, f: &core::Feed) -> PyResult<Bound<'py, PyD
     d.set_item("image", image_to_dict(py, f.image.as_ref())?)?;
     d.set_item("icon", &f.icon)?;
     d.set_item("logo", &f.logo)?;
+    d.set_item("itunes_image", &f.itunes_image)?;
     d.set_item("authors", people_to_list(py, &f.authors)?)?;
     d.set_item("categories", categories_to_list(py, &f.categories)?)?;
     Ok(d)
@@ -149,6 +150,8 @@ fn entry_to_dict<'py>(py: Python<'py>, e: &core::Entry) -> PyResult<Bound<'py, P
     d.set_item("published", &e.published)?;
     d.set_item("updated", &e.updated)?;
     d.set_item("id", &e.id)?;
+    d.set_item("itunes_image", &e.itunes_image)?;
+    d.set_item("itunes_duration", &e.itunes_duration)?;
     d.set_item("authors", people_to_list(py, &e.authors)?)?;
     d.set_item("categories", categories_to_list(py, &e.categories)?)?;
     d.set_item("enclosures", enclosures_to_list(py, &e.enclosures)?)?;

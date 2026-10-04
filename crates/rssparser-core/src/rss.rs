@@ -145,6 +145,9 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                         stack.push(ElementKind::GuidPending(is_permalink));
                         continue;
                     }
+                    ElementKind::ItunesImage => {
+                        set_itunes_image(&e, &mut feed, &mut current_item);
+                    }
                     _ => {}
                 }
                 stack.push(kind);
@@ -226,6 +229,9 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                             }
                         }
                     }
+                    ElementKind::ItunesImage => {
+                        set_itunes_image(&e, &mut feed, &mut current_item);
+                    }
                     _ => {}
                 }
             }
@@ -306,6 +312,8 @@ enum ElementKind {
     ItemPubDate,
     ItemComments,
     ItemSource,
+    ItunesImage,
+    ItunesDuration,
     ContentEncoded,
     DcCreator,
     DcDate,
@@ -399,6 +407,8 @@ fn classify(prefix: &Option<Vec<u8>>, local: &[u8], stack: &[ElementKind]) -> El
         return match local {
             b"author" => ElementKind::ItunesAuthor,
             b"summary" => ElementKind::ItunesSummary,
+            b"image" => ElementKind::ItunesImage,
+            b"duration" => ElementKind::ItunesDuration,
             _ => ElementKind::Unknown,
         };
     }
@@ -646,6 +656,19 @@ fn handle_end(
                 set_if_empty(&mut feed.description, text);
             }
         }
+        ElementKind::ItunesImage => {
+            // Non-standard <itunes:image>url</itunes:image>; href wins when present.
+            if let Some(item) = current_item.as_mut() {
+                set_if_empty(&mut item.itunes_image, text);
+            } else {
+                set_if_empty(&mut feed.itunes_image, text);
+            }
+        }
+        ElementKind::ItunesDuration => {
+            if let Some(item) = current_item.as_mut() {
+                set_if_empty(&mut item.itunes_duration, text);
+            }
+        }
         _ => {}
     }
 }
@@ -653,6 +676,22 @@ fn handle_end(
 fn set_if_empty(target: &mut Option<String>, value: String) {
     if target.is_none() && !value.is_empty() {
         *target = Some(value);
+    }
+}
+
+fn set_itunes_image(
+    e: &quick_xml::events::BytesStart<'_>,
+    feed: &mut Feed,
+    current_item: &mut Option<Entry>,
+) {
+    let Some(href) = attr_value(e.attributes(), b"href") else {
+        return;
+    };
+    let href = href.trim().to_string();
+    if let Some(item) = current_item.as_mut() {
+        set_if_empty(&mut item.itunes_image, href);
+    } else {
+        set_if_empty(&mut feed.itunes_image, href);
     }
 }
 
