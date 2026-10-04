@@ -131,6 +131,15 @@ mod tests {
     }
 
     #[test]
+    fn stray_latin1_byte_in_utf8_feed_keeps_text() {
+        let xml = b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+<rss><channel><item><title>Caf\xe9</title></item><item><title>ok</title></item></channel></rss>";
+        let feed = parse(xml).unwrap();
+        let titles: Vec<_> = feed.entries.iter().map(|e| e.title.as_deref()).collect();
+        assert_eq!(titles, vec![Some("Caf\u{FFFD}"), Some("ok")]);
+    }
+
+    #[test]
     fn atom_recovers_from_truncated_tail() {
         let xml = br#"<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">

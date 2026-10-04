@@ -54,9 +54,7 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
             }
             Event::Empty(_) => {}
             Event::Text(t) => {
-                if let Ok(unescaped) = t.unescape() {
-                    text_buf.push_str(&unescaped);
-                }
+                text_buf.push_str(&text_content(&t));
             }
             Event::CData(t) => {
                 text_buf.push_str(&String::from_utf8_lossy(t.as_ref()));

@@ -16,7 +16,9 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
     let mut reader = Reader::from_reader(data);
     {
         let cfg = reader.config_mut();
-        cfg.trim_text(true);
+        // Whitespace is trimmed per element in handle_end; trimming each text
+        // event would glue inline markup together ("Intro <b>bold</b>").
+        cfg.trim_text(false);
         cfg.check_end_names = false;
         cfg.allow_unmatched_ends = true;
     }
@@ -43,6 +45,15 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
         match event {
             Event::Start(e) => {
                 let raw_name = e.name();
+                if in_text_element(&stack) {
+                    // Unescaped markup inside a text element (XHTML show
+                    // notes): keep it as part of the text.
+                    text_buf.push('<');
+                    text_buf.push_str(&String::from_utf8_lossy(&e));
+                    text_buf.push('>');
+                    stack.push(ElementKind::Inline(raw_name.as_ref().to_vec()));
+                    continue;
+                }
                 let prefix = namespace_prefix(raw_name.as_ref()).map(|p| p.to_vec());
                 let local = local_name(raw_name.as_ref()).to_vec();
                 let kind = classify(&prefix, &local, &stack);
@@ -139,6 +150,12 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                 stack.push(kind);
             }
             Event::Empty(e) => {
+                if in_text_element(&stack) {
+                    text_buf.push('<');
+                    text_buf.push_str(&String::from_utf8_lossy(&e));
+                    text_buf.push_str("/>");
+                    continue;
+                }
                 let raw_name = e.name();
                 let prefix = namespace_prefix(raw_name.as_ref()).map(|p| p.to_vec());
                 let local = local_name(raw_name.as_ref()).to_vec();
@@ -214,16 +231,30 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
             }
             Event::Text(t) => {
                 if !t.is_empty() {
-                    if let Ok(unescaped) = t.unescape() {
-                        text_buf.push_str(&unescaped);
-                    }
+                    text_buf.push_str(&text_content(&t));
                 }
             }
             Event::CData(t) => {
                 cdata_active = true;
                 text_buf.push_str(&String::from_utf8_lossy(t.as_ref()));
             }
-            Event::End(_) => {
+            Event::End(e) => {
+                let raw_name = e.name();
+                // Unclosed inline tags (<br>) never get an end tag; drop them
+                // until we reach the frame this end tag closes.
+                while let Some(ElementKind::Inline(open)) = stack.last() {
+                    if open.as_slice() == raw_name.as_ref() {
+                        break;
+                    }
+                    stack.pop();
+                }
+                if let Some(ElementKind::Inline(_)) = stack.last() {
+                    stack.pop();
+                    text_buf.push_str("</");
+                    text_buf.push_str(&String::from_utf8_lossy(raw_name.as_ref()));
+                    text_buf.push('>');
+                    continue;
+                }
                 let kind = stack.pop().unwrap_or(ElementKind::Unknown);
                 let text = std::mem::take(&mut text_buf);
                 handle_end(
@@ -291,7 +322,30 @@ enum ElementKind {
     GuidPending(bool),
     ItunesAuthor,
     ItunesSummary,
+    /// Markup nested inside a text element; holds the raw tag name.
+    Inline(Vec<u8>),
     Unknown,
+}
+
+/// Whether the innermost open element collects text, so child elements
+/// are inline markup rather than feed structure.
+fn in_text_element(stack: &[ElementKind]) -> bool {
+    match stack.last() {
+        None => false,
+        Some(k) => !matches!(
+            k,
+            ElementKind::Channel
+                | ElementKind::Item
+                | ElementKind::ImageBlock
+                | ElementKind::ItemAuthor
+                | ElementKind::FeedManagingEditor
+                | ElementKind::Enclosure
+                | ElementKind::AtomLink
+                | ElementKind::MediaContent
+                | ElementKind::MediaThumbnail
+                | ElementKind::Unknown
+        ),
+    }
 }
 
 fn classify(prefix: &Option<Vec<u8>>, local: &[u8], stack: &[ElementKind]) -> ElementKind {
@@ -684,4 +738,64 @@ fn extract_media_content(e: &quick_xml::events::BytesStart<'_>) -> MediaContent 
         }
     }
     mc
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn first_item(xml: &[u8]) -> Entry {
+        parse(xml).unwrap().entries.into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn html_named_entities_are_resolved() {
+        let item = first_item(
+            b"<rss><channel><item><title>Caf&eacute; &nbsp;Q</title>\
+              <description>Tom &amp; Jerry&rsquo;s</description></item></channel></rss>",
+        );
+        assert_eq!(item.title.as_deref(), Some("Caf\u{e9} \u{a0}Q"));
+        assert_eq!(item.description.as_deref(), Some("Tom & Jerry\u{2019}s"));
+    }
+
+    #[test]
+    fn unknown_entity_keeps_raw_text() {
+        let item = first_item(b"<rss><channel><item><title>A &bogus; B</title></item></channel></rss>");
+        assert_eq!(item.title.as_deref(), Some("A &bogus; B"));
+    }
+
+    #[test]
+    fn inline_markup_in_description_is_kept() {
+        let item = first_item(
+            b"<rss><channel><item><description><p>Hello</p><p>World</p></description>\
+              <content:encoded>Intro <b>bold</b> tail</content:encoded></item></channel></rss>",
+        );
+        assert_eq!(item.description.as_deref(), Some("<p>Hello</p><p>World</p>"));
+        assert_eq!(item.content.as_deref(), Some("Intro <b>bold</b> tail"));
+    }
+
+    #[test]
+    fn inline_markup_with_feed_element_names_stays_inline() {
+        let item = first_item(
+            b"<rss><channel><item><title>T</title>\
+              <description>see <link>x</link> and <img src=\"a.png\"/></description></item></channel></rss>",
+        );
+        assert_eq!(item.link, None);
+        assert_eq!(
+            item.description.as_deref(),
+            Some("see <link>x</link> and <img src=\"a.png\"/>")
+        );
+    }
+
+    #[test]
+    fn unclosed_inline_tag_does_not_swallow_item() {
+        let feed = parse(
+            b"<rss><channel><item><title>A</title><description>one<br>two</description></item>\
+              <item><title>B</title></item></channel></rss>",
+        )
+        .unwrap();
+        let titles: Vec<_> = feed.entries.iter().map(|e| e.title.as_deref()).collect();
+        assert_eq!(titles, vec![Some("A"), Some("B")]);
+        assert_eq!(feed.entries[0].description.as_deref(), Some("one<br>two"));
+    }
 }

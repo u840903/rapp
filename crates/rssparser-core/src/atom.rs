@@ -101,9 +101,7 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
             }
             Event::Text(t) => {
                 if xhtml_buf.is_none() {
-                    if let Ok(unescaped) = t.unescape() {
-                        text_buf.push_str(&unescaped);
-                    }
+                    text_buf.push_str(&text_content(&t));
                 }
             }
             Event::CData(t) => {

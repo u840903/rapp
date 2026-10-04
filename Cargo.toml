@@ -10,7 +10,7 @@ license = "MIT"
 repository = "https://github.com/kagisearch/rssparser"
 
 [workspace.dependencies]
-quick-xml = "0.36"
+quick-xml = { version = "0.36", features = ["escape-html"] }
 
 [profile.release]
 lto = "fat"

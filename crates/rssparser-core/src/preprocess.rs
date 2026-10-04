@@ -160,14 +160,20 @@ fn decode_to_utf8(input: &[u8]) -> (Vec<u8>, &'static str) {
         }
         if let Some(enc) = Encoding::for_label(name.as_bytes()) {
             if enc == UTF_8 {
-                return (input.to_vec(), "utf-8");
+                return (lossy_utf8(input), "utf-8");
             }
             let (decoded, _, _) = enc.decode(input);
             return (decoded.into_owned().into_bytes(), "utf-8");
         }
     }
 
-    (input.to_vec(), "utf-8")
+    (lossy_utf8(input), "utf-8")
+}
+
+/// Declared (or assumed) UTF-8 with stray invalid bytes: replace them with
+/// U+FFFD so the parser keeps the surrounding text instead of dropping it.
+fn lossy_utf8(input: &[u8]) -> Vec<u8> {
+    String::from_utf8_lossy(input).into_owned().into_bytes()
 }
 
 fn preview_needs_fix(input: &[u8], actual_encoding: &str) -> bool {
@@ -256,6 +262,19 @@ mod tests {
         // Encoding attr rewritten to utf-8.
         assert!(find_bytes(&out, b"encoding=\"utf-8\"").is_some()
             || find_bytes(&out, b"encoding='utf-8'").is_some());
+    }
+
+    #[test]
+    fn invalid_utf8_declared_utf8_is_decoded_lossily() {
+        let input = b"<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss><channel><title>Caf\xe9</title></channel></rss>";
+        let out = prepare(input).unwrap();
+        assert!(std::str::from_utf8(&out).unwrap().contains("Caf\u{FFFD}"));
+    }
+
+    #[test]
+    fn invalid_utf8_without_declaration_is_decoded_lossily() {
+        let out = prepare(b"<rss><channel><title>Caf\xe9</title></channel></rss>").unwrap();
+        assert!(std::str::from_utf8(&out).is_ok());
     }
 
     #[test]
