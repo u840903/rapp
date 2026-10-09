@@ -5,8 +5,8 @@ pytest.skip(
     allow_module_level=True,
 )
 
-from fastfeedparser import parse  # noqa: E402
-from fastfeedparser.main import _extract_meta_refresh_url  # noqa: E402
+from fastfeedparser import parse
+from fastfeedparser.main import _extract_meta_refresh_url
 
 
 def test_parse_str_with_non_utf8_xml_declaration():

@@ -8,7 +8,7 @@ pytest.skip(
     allow_module_level=True,
 )
 
-from fastfeedparser import parse  # noqa: E402
+from fastfeedparser import parse
 
 _TESTS_DIR = Path(__file__).parent
 _INTEGRATION_DIR = _TESTS_DIR.joinpath("integration")

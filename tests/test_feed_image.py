@@ -7,7 +7,7 @@ pytest.skip(
     allow_module_level=True,
 )
 
-from fastfeedparser import parse  # noqa: E402
+from fastfeedparser import parse
 
 
 def test_rss_feed_image():
