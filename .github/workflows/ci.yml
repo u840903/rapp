@@ -25,12 +25,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test
 
+  # Linux only: the parser has no OS-specific code, and release wheel builds
+  # import and smoke-test rapp on every platform anyway.
   python:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.10", "3.14"]
     steps:
       - uses: actions/checkout@v5
