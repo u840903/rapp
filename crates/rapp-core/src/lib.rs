@@ -1,3 +1,7 @@
+// Parsers build Feed/Entry from Default and fill fields as they are read, and
+// read loops stop on a reader error as well as on Eof (truncated tails).
+#![allow(clippy::field_reassign_with_default, clippy::while_let_loop)]
+
 mod atom;
 mod date;
 mod error;
@@ -33,7 +37,11 @@ fn first_non_whitespace(data: &[u8]) -> Option<u8> {
         return Some(0xFF);
     }
     if data.starts_with(&[0xEF, 0xBB, 0xBF]) {
-        return data.iter().skip(3).copied().find(|b| !b.is_ascii_whitespace());
+        return data
+            .iter()
+            .skip(3)
+            .copied()
+            .find(|b| !b.is_ascii_whitespace());
     }
     data.iter().copied().find(|b| !b.is_ascii_whitespace())
 }
@@ -76,7 +84,8 @@ mod tests {
 
     #[test]
     fn dispatches_rss() {
-        let xml = br#"<?xml version="1.0"?><rss version="2.0"><channel><title>X</title></channel></rss>"#;
+        let xml =
+            br#"<?xml version="1.0"?><rss version="2.0"><channel><title>X</title></channel></rss>"#;
         assert_eq!(parse(xml).unwrap().title.as_deref(), Some("X"));
     }
 
@@ -166,10 +175,16 @@ mod tests {
   <item><title>Episode 2</title></item>
 </channel></rss>"#;
         let feed = parse(xml).unwrap();
-        assert_eq!(feed.itunes_image.as_deref(), Some("https://img.example/show.jpg"));
+        assert_eq!(
+            feed.itunes_image.as_deref(),
+            Some("https://img.example/show.jpg")
+        );
         assert!(feed.image.is_none());
         let e = &feed.entries[0];
-        assert_eq!(e.itunes_image.as_deref(), Some("https://img.example/ep1.jpg"));
+        assert_eq!(
+            e.itunes_image.as_deref(),
+            Some("https://img.example/ep1.jpg")
+        );
         assert_eq!(e.itunes_duration.as_deref(), Some("1:00"));
         assert_eq!(feed.entries[1].itunes_image, None);
         assert_eq!(feed.entries[1].itunes_duration, None);

@@ -134,15 +134,13 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                         let end = pos_before;
                         let raw = &data[start..end];
                         let xhtml = extract_xhtml_inner(raw);
-                        let target = current_entry
-                            .as_mut()
-                            .map(|e| {
-                                if matches!(kind, ElementKind::Content) {
-                                    &mut e.content
-                                } else {
-                                    &mut e.description
-                                }
-                            });
+                        let target = current_entry.as_mut().map(|e| {
+                            if matches!(kind, ElementKind::Content) {
+                                &mut e.content
+                            } else {
+                                &mut e.description
+                            }
+                        });
                         if let Some(slot) = target {
                             if slot.is_none() {
                                 *slot = Some(xhtml);
@@ -254,7 +252,13 @@ fn handle_end(
                 feed.entries.push(entry);
             }
         }
-        ElementKind::Title => target_text(feed, current_entry, text, |f| &mut f.title, |e| &mut e.title),
+        ElementKind::Title => target_text(
+            feed,
+            current_entry,
+            text,
+            |f| &mut f.title,
+            |e| &mut e.title,
+        ),
         ElementKind::Subtitle => {
             if current_entry.is_none() {
                 set_if_empty(&mut feed.description, text);
@@ -263,7 +267,13 @@ fn handle_end(
         ElementKind::Id => target_text(feed, current_entry, text, |f| &mut f.id, |e| &mut e.id),
         ElementKind::Updated => {
             let norm = date::normalize(&text).unwrap_or(text);
-            target_text_str(feed, current_entry, norm, |f| &mut f.updated, |e| &mut e.updated);
+            target_text_str(
+                feed,
+                current_entry,
+                norm,
+                |f| &mut f.updated,
+                |e| &mut e.updated,
+            );
         }
         ElementKind::Published => {
             if let Some(entry) = current_entry.as_mut() {
@@ -370,7 +380,10 @@ fn extract_link(e: &BytesStart<'_>) -> Link {
     for a in e.attributes().flatten() {
         match local_name(a.key.as_ref()) {
             b"href" => {
-                link.href = a.unescape_value().map(|v| v.into_owned()).unwrap_or_default();
+                link.href = a
+                    .unescape_value()
+                    .map(|v| v.into_owned())
+                    .unwrap_or_default();
             }
             b"rel" => {
                 link.rel = a.unescape_value().ok().map(|v| v.into_owned());
@@ -424,7 +437,10 @@ fn extract_category(e: &BytesStart<'_>) -> Category {
     for a in e.attributes().flatten() {
         match local_name(a.key.as_ref()) {
             b"term" => {
-                cat.term = a.unescape_value().map(|v| v.into_owned()).unwrap_or_default();
+                cat.term = a
+                    .unescape_value()
+                    .map(|v| v.into_owned())
+                    .unwrap_or_default();
             }
             b"scheme" => {
                 cat.scheme = a.unescape_value().ok().map(|v| v.into_owned());

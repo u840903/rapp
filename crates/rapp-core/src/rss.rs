@@ -76,18 +76,17 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                             for a in e.attributes().flatten() {
                                 match local_name(a.key.as_ref()) {
                                     b"url" => {
-                                        enc.url =
-                                            a.unescape_value().map(|v| v.into_owned()).unwrap_or_default();
+                                        enc.url = a
+                                            .unescape_value()
+                                            .map(|v| v.into_owned())
+                                            .unwrap_or_default();
                                     }
                                     b"length" => {
-                                        enc.length = a
-                                            .unescape_value()
-                                            .ok()
-                                            .and_then(|v| parse_u64(&v));
+                                        enc.length =
+                                            a.unescape_value().ok().and_then(|v| parse_u64(&v));
                                     }
                                     b"type" => {
-                                        enc.type_ =
-                                            a.unescape_value().ok().map(|v| v.into_owned());
+                                        enc.type_ = a.unescape_value().ok().map(|v| v.into_owned());
                                     }
                                     _ => {}
                                 }
@@ -177,14 +176,11 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                                             .unwrap_or_default();
                                     }
                                     b"length" => {
-                                        enc.length = a
-                                            .unescape_value()
-                                            .ok()
-                                            .and_then(|v| parse_u64(&v));
+                                        enc.length =
+                                            a.unescape_value().ok().and_then(|v| parse_u64(&v));
                                     }
                                     b"type" => {
-                                        enc.type_ =
-                                            a.unescape_value().ok().map(|v| v.into_owned());
+                                        enc.type_ = a.unescape_value().ok().map(|v| v.into_owned());
                                     }
                                     _ => {}
                                 }
@@ -357,15 +353,9 @@ fn in_text_element(stack: &[ElementKind]) -> bool {
 }
 
 fn classify(prefix: &Option<Vec<u8>>, local: &[u8], stack: &[ElementKind]) -> ElementKind {
-    let in_item = stack
-        .iter()
-        .any(|k| matches!(k, ElementKind::Item));
-    let in_image = stack
-        .iter()
-        .any(|k| matches!(k, ElementKind::ImageBlock));
-    let in_channel = stack
-        .iter()
-        .any(|k| matches!(k, ElementKind::Channel));
+    let in_item = stack.iter().any(|k| matches!(k, ElementKind::Item));
+    let in_image = stack.iter().any(|k| matches!(k, ElementKind::ImageBlock));
+    let in_channel = stack.iter().any(|k| matches!(k, ElementKind::Channel));
     let in_author = stack
         .iter()
         .any(|k| matches!(k, ElementKind::ItemAuthor | ElementKind::FeedManagingEditor));
@@ -499,7 +489,9 @@ fn handle_end(
         ElementKind::FeedPubDate | ElementKind::FeedLastBuildDate => {
             set_if_empty(&mut feed.updated, date::normalize(&text).unwrap_or(text));
         }
-        ElementKind::FeedCopyright | ElementKind::FeedManagingEditor | ElementKind::FeedWebmaster => {}
+        ElementKind::FeedCopyright
+        | ElementKind::FeedManagingEditor
+        | ElementKind::FeedWebmaster => {}
         ElementKind::ImageUrl => {
             if let Some(img) = current_image.as_mut() {
                 img.url = text;
@@ -756,7 +748,10 @@ fn extract_media_content(e: &quick_xml::events::BytesStart<'_>) -> MediaContent 
     for a in e.attributes().flatten() {
         match local_name(a.key.as_ref()) {
             b"url" => {
-                mc.url = a.unescape_value().map(|v| v.into_owned()).unwrap_or_default();
+                mc.url = a
+                    .unescape_value()
+                    .map(|v| v.into_owned())
+                    .unwrap_or_default();
             }
             b"type" => {
                 mc.type_ = a.unescape_value().ok().map(|v| v.into_owned());
@@ -799,7 +794,8 @@ mod tests {
 
     #[test]
     fn unknown_entity_keeps_raw_text() {
-        let item = first_item(b"<rss><channel><item><title>A &bogus; B</title></item></channel></rss>");
+        let item =
+            first_item(b"<rss><channel><item><title>A &bogus; B</title></item></channel></rss>");
         assert_eq!(item.title.as_deref(), Some("A &bogus; B"));
     }
 
@@ -809,7 +805,10 @@ mod tests {
             b"<rss><channel><item><description><p>Hello</p><p>World</p></description>\
               <content:encoded>Intro <b>bold</b> tail</content:encoded></item></channel></rss>",
         );
-        assert_eq!(item.description.as_deref(), Some("<p>Hello</p><p>World</p>"));
+        assert_eq!(
+            item.description.as_deref(),
+            Some("<p>Hello</p><p>World</p>")
+        );
         assert_eq!(item.content.as_deref(), Some("Intro <b>bold</b> tail"));
     }
 

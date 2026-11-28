@@ -1,14 +1,14 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+rapp parses untrusted input, so parser bugs that crash, hang or use
+unbounded memory on a crafted feed are security issues.
 
-| Version | Supported |
-| ------- | --------- |
-| 1.x     | Yes       |
-| < 1.0   | No        |
+## Supported versions
 
-## Reporting a Vulnerability
+Only the latest release gets fixes.
 
-Please report security vulnerabilities through [GitHub Security Advisories](https://github.com/u840903/rapp/security/advisories/new).
+## Reporting a vulnerability
 
-You can expect an initial response within 48 hours. If the vulnerability is accepted, a fix will typically be released within a week.
+Please report it privately through
+[GitHub Security Advisories](https://github.com/u840903/rapp/security/advisories/new),
+not as a public issue. Include the feed that triggers it if you can.

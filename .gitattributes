@@ -1,2 +1,2 @@
-tests/integration/** -text
-benchmark_data/** -text
+tests/feeds/** -text
+benchmark/feeds/** -text

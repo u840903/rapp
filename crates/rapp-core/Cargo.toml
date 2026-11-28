@@ -4,8 +4,9 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Fast RSS/Atom/RDF/JSON feed parser — pure Rust core"
+description = "Fast, forgiving RSS, Atom, RDF and JSON Feed parser: the pure-Rust core of rapp"
 repository.workspace = true
+publish.workspace = true
 
 [dependencies]
 quick-xml = { workspace = true }
