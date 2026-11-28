@@ -1,31 +1,35 @@
-# CLAUDE.md — rapp
+# CLAUDE.md
 
-Rust-backed RSS / Atom / RDF / JSON Feed parser exposed to Python via pyo3 + maturin. Successor to `fastfeedparser`.
+rapp is a Rust feed parser (RSS, Atom, RDF, JSON Feed) exposed to Python with pyo3 and maturin. It started as a fork of Kagi's fastfeedparser and is now its own code; the test and benchmark feeds still come from there.
 
 ## Layout
 
-- `crates/rapp-core/` — pure-Rust parser. Format dispatch + per-format parsers (`rss.rs`, `atom.rs`, `rdf.rs`, `json_feed.rs`), shared `model.rs`, `preprocess.rs` (encoding detection), `xml_util.rs`.
-- `crates/rapp-py/` — pyo3 binding. Exposes `parse`, `parse_many`, `Feed`, `Entry`. The pyclasses surface only the most-used getters; everything else is reachable via `to_dict()`.
-- `src/rapp/` — Python shim that re-exports the compiled extension and keeps `__version__` + `FeedParseError` (alias of `ValueError`).
-- `tests/` — pytest. `test_rapp_smoke.py` is the active suite; the legacy `test_encoding.py` / `test_feed_image.py` are skipped pending a port to the new API.
+- `crates/rapp-core/`: the parser, pure Rust. `lib.rs` detects the format and dispatches to `rss.rs`, `atom.rs`, `rdf.rs` or `json_feed.rs`; `model.rs` holds the output types, `preprocess.rs` encoding detection and malformed-XML repair, `date.rs` date normalising, `xml_util.rs` shared helpers.
+- `crates/rapp-py/`: the pyo3 bindings. `Feed` and `Entry` expose the common fields as getters; everything else is in `to_dict()`.
+- `src/rapp/`: the Python package. `__init__.py` re-exports the extension and defines `__version__` and `FeedParseError` (= `ValueError`); `_rapp.pyi` is the type stub.
+- `tests/`: `test_api.py` (public API), `test_behaviour.py` (broken real-world input), `test_snapshots.py` (every feed in `tests/feeds/` against its expected JSON).
+- `benchmark/`: `benchmark.py` and its 200-feed corpus.
 
 ## Commands
 
 ```bash
-cargo test -p rapp-core           # Rust unit tests
-maturin develop                   # rebuild the extension after Rust edits
-pytest                            # Python tests
+cargo test                       # Rust tests
+pip install -e . pytest          # rebuild the extension after Rust edits
+pytest                           # Python tests
+cargo fmt && cargo clippy --all-targets -- -D warnings
+ruff check . && ruff format .
+python benchmark/benchmark.py    # needs feedparser and fastfeedparser for the comparison
 ```
 
-## Behaviour notes
+## Behaviour
 
-- `parse(data)` takes **bytes** and dispatches on the first non-whitespace byte / root tag (`rss` → RSS 2.0, `feed` → Atom, `RDF` → RDF/RSS 1.0, `{`/`[` → JSON Feed).
-- Parsers tolerate **truncated tails**: a body cut off mid-tag (e.g. caller capped the HTTP response at N bytes) returns whatever entries finished cleanly, instead of raising. Non-feed input still raises `ParseError::NotAFeed` / `ValueError`.
-- Dates are normalised to UTC ISO-8601 strings; unparseable dates pass through verbatim.
-- `parse_many(blobs)` releases the GIL and parses in parallel via Rayon.
+- `parse(data)` takes bytes only; rapp never fetches.
+- Parsers stop at the first reader error and return the entries already complete, so truncated downloads still give results. Input that isn't a feed raises `ValueError`.
+- Dates come out as UTC ISO 8601; a date that can't be parsed passes through as written.
+- `parse_many` releases the GIL and parses with Rayon; one failing feed makes the whole call raise.
 
 ## When editing
 
-- Rust changes don't show up in Python until `maturin develop` (or `pip install -e .`) rebuilds the extension.
-- Adding a getter to a pyclass also requires updating `entry_to_dict` / `feed_to_dict` so `to_dict()` stays consistent.
-- CI lives in `.github/workflows/ci.yml`: `cargo test`, then a maturin build and `pytest` on Python 3.10 and 3.14.
+- A new field needs the model (`model.rs`), the parser, `entry_to_dict` / `feed_to_dict` in `rapp-py`, the stub in `_rapp.pyi`, the key list in `tests/test_api.py`, and the snapshots (delete the affected `.json` files in `tests/feeds/` and rerun pytest to regenerate them, then review the diff).
+- Every fix for a feed seen in the wild gets a test in `tests/test_behaviour.py` and, where it fits, a line in the README's "What it copes with" table.
+- CI (`.github/workflows/ci.yml`) runs fmt, clippy, ruff and cargo test, then builds and runs pytest on Linux, macOS and Windows with Python 3.10 and 3.14.

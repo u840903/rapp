@@ -5,11 +5,12 @@ build-backend = "maturin"
 [project]
 name = "rapp"
 version = "1.0.0a0"
-description = "Fast RSS/Atom/RDF/JSON feed parser, Rust-backed"
+description = "Fast, forgiving RSS, Atom, RDF and JSON Feed parser for Python, written in Rust"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 readme = "README.md"
 authors = [{ name = "Jan K. Griffioen-Järfalk" }]
+keywords = ["rss", "atom", "rdf", "json-feed", "feed", "parser", "podcast", "rust"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -21,24 +22,35 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Rust",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: Markup :: XML",
+    "Typing :: Typed",
 ]
 
 [project.urls]
 Homepage = "https://github.com/u840903/rapp"
 Repository = "https://github.com/u840903/rapp"
 Issues = "https://github.com/u840903/rapp/issues"
+Changelog = "https://github.com/u840903/rapp/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 manifest-path = "crates/rapp-py/Cargo.toml"
 module-name = "rapp._rapp"
 python-source = "src"
 features = ["pyo3/extension-module"]
+exclude = ["benchmark/**", "tests/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
-extend-exclude = ["benchmark.py"]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "RUF001"]
 
 [tool.cibuildwheel]
 build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
