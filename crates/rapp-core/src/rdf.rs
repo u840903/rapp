@@ -19,6 +19,7 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
     let mut buf = Vec::new();
     let mut stack: Vec<Kind> = Vec::new();
     let mut current_item: Option<Entry> = None;
+    let mut current_image: Option<Image> = None;
     let mut text_buf = String::new();
 
     loop {
@@ -49,6 +50,8 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
                         }
                     }
                     current_item = Some(entry);
+                } else if matches!(kind, Kind::Image) {
+                    current_image = Some(Image::default());
                 }
                 stack.push(kind);
             }
@@ -62,7 +65,13 @@ pub fn parse(data: &[u8]) -> Result<Feed, ParseError> {
             Event::End(_) => {
                 let kind = stack.pop().unwrap_or(Kind::Unknown);
                 let text = std::mem::take(&mut text_buf);
-                handle_end(kind, text.trim().to_string(), &mut feed, &mut current_item);
+                handle_end(
+                    kind,
+                    text.trim().to_string(),
+                    &mut feed,
+                    &mut current_item,
+                    &mut current_image,
+                );
             }
             Event::Eof => break,
             _ => {}
@@ -86,6 +95,10 @@ enum Kind {
     DcDate,
     DcSubject,
     ContentEncoded,
+    Image,
+    ImageUrl,
+    ImageTitle,
+    ImageLink,
     Unknown,
 }
 
@@ -107,7 +120,18 @@ fn classify(prefix: &Option<Vec<u8>>, local: &[u8], stack: &[Kind]) -> Kind {
     // Unprefixed / default-namespace
     let in_item = stack.iter().any(|k| matches!(k, Kind::Item));
     let in_channel = stack.iter().any(|k| matches!(k, Kind::Channel));
+    // RDF puts the feed's <image> beside <channel>, not inside it.
+    let in_image = stack.iter().any(|k| matches!(k, Kind::Image));
+    if in_image {
+        return match local {
+            b"url" => Kind::ImageUrl,
+            b"title" => Kind::ImageTitle,
+            b"link" => Kind::ImageLink,
+            _ => Kind::Unknown,
+        };
+    }
     match local {
+        b"image" if !in_item && !in_channel => Kind::Image,
         b"channel" => Kind::Channel,
         b"item" => Kind::Item,
         b"title" if in_item || in_channel => Kind::Title,
@@ -118,8 +142,36 @@ fn classify(prefix: &Option<Vec<u8>>, local: &[u8], stack: &[Kind]) -> Kind {
     }
 }
 
-fn handle_end(kind: Kind, text: String, feed: &mut Feed, current_item: &mut Option<Entry>) {
+fn handle_end(
+    kind: Kind,
+    text: String,
+    feed: &mut Feed,
+    current_item: &mut Option<Entry>,
+    current_image: &mut Option<Image>,
+) {
     match kind {
+        Kind::Image => {
+            if let Some(img) = current_image.take() {
+                if !img.url.is_empty() && feed.image.is_none() {
+                    feed.image = Some(img);
+                }
+            }
+        }
+        Kind::ImageUrl => {
+            if let Some(img) = current_image.as_mut() {
+                img.url = text;
+            }
+        }
+        Kind::ImageTitle => {
+            if let Some(img) = current_image.as_mut() {
+                set_if_empty(&mut img.title, text);
+            }
+        }
+        Kind::ImageLink => {
+            if let Some(img) = current_image.as_mut() {
+                set_if_empty(&mut img.link, text);
+            }
+        }
         Kind::Item => {
             if let Some(item) = current_item.take() {
                 feed.entries.push(item);
@@ -194,5 +246,26 @@ fn handle_end(kind: Kind, text: String, feed: &mut Feed, current_item: &mut Opti
 fn set_if_empty(target: &mut Option<String>, value: String) {
     if target.is_none() && !value.is_empty() {
         *target = Some(value);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn image_beside_channel_is_the_feed_image() {
+        let xml = br#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+            <channel><title>Feed</title><image rdf:resource="https://example.com/logo.png"/></channel>
+            <image><url>https://example.com/logo.png</url><title>Logo</title><link>https://example.com</link></image>
+            <item rdf:about="https://example.com/1"><title>One</title></item>
+        </rdf:RDF>"#;
+        let feed = parse(xml).unwrap();
+        assert_eq!(feed.title.as_deref(), Some("Feed"));
+        let img = feed.image.expect("feed image");
+        assert_eq!(img.url, "https://example.com/logo.png");
+        assert_eq!(img.title.as_deref(), Some("Logo"));
+        assert_eq!(img.link.as_deref(), Some("https://example.com"));
+        assert_eq!(feed.entries.len(), 1);
     }
 }
