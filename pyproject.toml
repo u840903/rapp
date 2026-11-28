@@ -3,7 +3,7 @@ requires = ["maturin>=1.5,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "rssparser"
+name = "rapp"
 version = "1.0.0a0"
 description = "Fast RSS/Atom/RDF/JSON feed parser, Rust-backed"
 requires-python = ">=3.10"
@@ -24,13 +24,13 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/kagisearch/rssparser"
-Repository = "https://github.com/kagisearch/rssparser"
-Issues = "https://github.com/kagisearch/rssparser/issues"
+Homepage = "https://github.com/u840903/rapp"
+Repository = "https://github.com/u840903/rapp"
+Issues = "https://github.com/u840903/rapp/issues"
 
 [tool.maturin]
-manifest-path = "crates/rssparser-py/Cargo.toml"
-module-name = "rssparser._rssparser"
+manifest-path = "crates/rapp-py/Cargo.toml"
+module-name = "rapp._rapp"
 python-source = "src"
 features = ["pyo3/extension-module"]
 

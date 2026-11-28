@@ -1,7 +1,7 @@
 import pytest
 
 pytest.skip(
-    "Legacy fastfeedparser tests — to be ported to rssparser in Phase 5.",
+    "Legacy fastfeedparser tests — to be ported to rapp in Phase 5.",
     allow_module_level=True,
 )
 

@@ -224,6 +224,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "rapp-core"
+version = "1.0.0-alpha.0"
+dependencies = [
+ "chrono",
+ "encoding_rs",
+ "once_cell",
+ "quick-xml",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
+name = "rapp-py"
+version = "1.0.0-alpha.0"
+dependencies = [
+ "pyo3",
+ "rapp-core",
+ "rayon",
+]
+
+[[package]]
 name = "rayon"
 version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -271,27 +292,6 @@ name = "regex-syntax"
 version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a"
-
-[[package]]
-name = "rssparser-core"
-version = "1.0.0-alpha.0"
-dependencies = [
- "chrono",
- "encoding_rs",
- "once_cell",
- "quick-xml",
- "regex",
- "serde_json",
-]
-
-[[package]]
-name = "rssparser-py"
-version = "1.0.0-alpha.0"
-dependencies = [
- "pyo3",
- "rayon",
- "rssparser-core",
-]
 
 [[package]]
 name = "rustversion"

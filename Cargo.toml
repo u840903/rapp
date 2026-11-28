@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/rssparser-core", "crates/rssparser-py"]
+members = ["crates/rapp-core", "crates/rapp-py"]
 
 [workspace.package]
 version = "1.0.0-alpha.0"
 edition = "2021"
 rust-version = "1.74"
 license = "MIT"
-repository = "https://github.com/kagisearch/rssparser"
+repository = "https://github.com/u840903/rapp"
 
 [workspace.dependencies]
 quick-xml = { version = "0.36", features = ["escape-html"] }

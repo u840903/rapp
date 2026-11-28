@@ -1,5 +1,5 @@
 [package]
-name = "rssparser-core"
+name = "rapp-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

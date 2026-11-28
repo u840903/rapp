@@ -1,20 +1,20 @@
-# CLAUDE.md — packages/rssparser
+# CLAUDE.md — rapp
 
-Rust-backed RSS / Atom / RDF / JSON Feed parser exposed to Python via pyo3 + maturin. Successor to `fastfeedparser`. Vendored into this monorepo as a uv workspace member; consumed today by `services/scraper-enrichment-rss`.
+Rust-backed RSS / Atom / RDF / JSON Feed parser exposed to Python via pyo3 + maturin. Successor to `fastfeedparser`.
 
 ## Layout
 
-- `crates/rssparser-core/` — pure-Rust parser. Format dispatch + per-format parsers (`rss.rs`, `atom.rs`, `rdf.rs`, `json_feed.rs`), shared `model.rs`, `preprocess.rs` (encoding detection), `xml_util.rs`.
-- `crates/rssparser-py/` — pyo3 binding. Exposes `parse`, `parse_many`, `Feed`, `Entry`. The pyclasses surface only the most-used getters; everything else is reachable via `to_dict()`.
-- `src/rssparser/` — Python shim that re-exports the compiled extension and keeps `__version__` + `FeedParseError` (alias of `ValueError`).
-- `tests/` — pytest. `test_rssparser_smoke.py` is the active suite; the legacy `test_encoding.py` / `test_feed_image.py` are skipped pending a port to the new API.
+- `crates/rapp-core/` — pure-Rust parser. Format dispatch + per-format parsers (`rss.rs`, `atom.rs`, `rdf.rs`, `json_feed.rs`), shared `model.rs`, `preprocess.rs` (encoding detection), `xml_util.rs`.
+- `crates/rapp-py/` — pyo3 binding. Exposes `parse`, `parse_many`, `Feed`, `Entry`. The pyclasses surface only the most-used getters; everything else is reachable via `to_dict()`.
+- `src/rapp/` — Python shim that re-exports the compiled extension and keeps `__version__` + `FeedParseError` (alias of `ValueError`).
+- `tests/` — pytest. `test_rapp_smoke.py` is the active suite; the legacy `test_encoding.py` / `test_feed_image.py` are skipped pending a port to the new API.
 
 ## Commands
 
 ```bash
-cargo test -p rssparser-core           # Rust unit tests
-uv sync --reinstall-package rssparser  # rebuild the wheel after Rust edits
-pytest packages/rssparser/tests        # Python smoke tests
+cargo test -p rapp-core           # Rust unit tests
+maturin develop                   # rebuild the extension after Rust edits
+pytest                            # Python tests
 ```
 
 ## Behaviour notes
@@ -26,6 +26,6 @@ pytest packages/rssparser/tests        # Python smoke tests
 
 ## When editing
 
-- Rust changes don't show up in Python until `uv sync --reinstall-package rssparser` (or `maturin develop` in this dir) rebuilds the extension.
+- Rust changes don't show up in Python until `maturin develop` (or `pip install -e .`) rebuilds the extension.
 - Adding a getter to a pyclass also requires updating `entry_to_dict` / `feed_to_dict` so `to_dict()` stays consistent.
-- The standalone GitHub workflows from the upstream repo were intentionally dropped when this package was vendored — CI runs through the monorepo's pipelines, not packages/rssparser/.github/.
+- CI lives in `.github/workflows/ci.yml`: `cargo test`, then a maturin build and `pytest` on Python 3.10 and 3.14.

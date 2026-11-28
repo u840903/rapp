@@ -2,9 +2,9 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList};
 
-use rssparser_core as core;
+use rapp_core as core;
 
-#[pyclass(name = "Feed", frozen, module = "rssparser")]
+#[pyclass(name = "Feed", frozen, module = "rapp")]
 struct PyFeed {
     inner: core::Feed,
 }
@@ -76,7 +76,7 @@ impl PyFeed {
     }
 }
 
-#[pyclass(name = "Entry", frozen, module = "rssparser")]
+#[pyclass(name = "Entry", frozen, module = "rapp")]
 struct PyEntry {
     inner: core::Entry,
 }
@@ -279,7 +279,7 @@ fn parse_many<'py>(
 }
 
 #[pymodule]
-fn _rssparser(m: &Bound<'_, PyModule>) -> PyResult<()> {
+fn _rapp(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyFeed>()?;
     m.add_class::<PyEntry>()?;
     m.add_function(wrap_pyfunction!(parse, m)?)?;

@@ -1,0 +1,2 @@
+tests/integration/** -text
+benchmark_data/** -text

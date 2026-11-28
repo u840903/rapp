@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from rssparser import parse
+from rapp import parse
 
 _INTEGRATION_DIR = Path(__file__).parent / "integration"
 
@@ -32,11 +32,12 @@ def test_hardening_snapshot(feed_path: Path):
     expected_path = feed_path.with_suffix(".json")
     if not expected_path.exists():
         expected_path.write_text(
-            json.dumps(parsed, ensure_ascii=False, indent=2, sort_keys=True)
+            json.dumps(parsed, ensure_ascii=False, indent=2, sort_keys=True),
+            encoding="utf-8",
         )
         pytest.skip(f"generated snapshot {expected_path.name}; rerun to validate")
 
-    expected = json.loads(expected_path.read_text())
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
     assert parsed == expected
 
 
