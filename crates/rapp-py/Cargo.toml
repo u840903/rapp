@@ -14,5 +14,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 rapp-core = { path = "../rapp-core" }
-pyo3 = { version = "0.26", features = ["extension-module"] }
+pyo3 = { version = "0.29", features = ["extension-module"] }
 rayon = "1"
