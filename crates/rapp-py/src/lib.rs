@@ -207,23 +207,26 @@ fn enclosures_to_list<'py>(
     for e in encs {
         let d = PyDict::new(py);
         d.set_item("url", &e.url)?;
-        d.set_item("length", &e.length)?;
+        d.set_item("length", e.length)?;
         d.set_item("type", &e.type_)?;
         out.append(d)?;
     }
     Ok(out)
 }
 
-fn media_to_list<'py>(py: Python<'py>, media: &[core::MediaContent]) -> PyResult<Bound<'py, PyList>> {
+fn media_to_list<'py>(
+    py: Python<'py>,
+    media: &[core::MediaContent],
+) -> PyResult<Bound<'py, PyList>> {
     let out = PyList::empty(py);
     for m in media {
         let d = PyDict::new(py);
         d.set_item("url", &m.url)?;
         d.set_item("type", &m.type_)?;
         d.set_item("medium", &m.medium)?;
-        d.set_item("width", &m.width)?;
-        d.set_item("height", &m.height)?;
-        d.set_item("duration", &m.duration)?;
+        d.set_item("width", m.width)?;
+        d.set_item("height", m.height)?;
+        d.set_item("duration", m.duration)?;
         d.set_item("title", &m.title)?;
         d.set_item("description", &m.description)?;
         d.set_item("thumbnail", &m.thumbnail)?;
@@ -232,14 +235,17 @@ fn media_to_list<'py>(py: Python<'py>, media: &[core::MediaContent]) -> PyResult
     Ok(out)
 }
 
-fn image_to_dict<'py>(py: Python<'py>, img: Option<&core::Image>) -> PyResult<Option<Bound<'py, PyDict>>> {
+fn image_to_dict<'py>(
+    py: Python<'py>,
+    img: Option<&core::Image>,
+) -> PyResult<Option<Bound<'py, PyDict>>> {
     let Some(img) = img else { return Ok(None) };
     let d = PyDict::new(py);
     d.set_item("url", &img.url)?;
     d.set_item("title", &img.title)?;
     d.set_item("link", &img.link)?;
-    d.set_item("width", &img.width)?;
-    d.set_item("height", &img.height)?;
+    d.set_item("width", img.width)?;
+    d.set_item("height", img.height)?;
     Ok(Some(d))
 }
 
@@ -261,7 +267,7 @@ fn parse_many<'py>(
     // Zero-copy views into Python bytes — valid as long as `blobs` outlives this scope.
     let views: Vec<&[u8]> = blobs.iter().map(|b| b.as_bytes()).collect();
 
-    let results: Vec<Result<core::Feed, String>> = py.allow_threads(|| {
+    let results: Vec<Result<core::Feed, String>> = py.detach(|| {
         views
             .into_par_iter()
             .map(|data| core::parse(data).map_err(|e| e.to_string()))

@@ -9,17 +9,14 @@ use regex::bytes::{Captures, Regex};
 
 use crate::error::ParseError;
 
-static RE_XML_DECL_ENCODING: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r#"(?i)(<\?xml[^>]*encoding=["'])([^"']+)(["'][^>]*\?>)"#).unwrap()
-});
-static RE_DOUBLE_XML_DECL: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"(?i)<\?xml\?xml\s+").unwrap());
+static RE_XML_DECL_ENCODING: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r#"(?i)(<\?xml[^>]*encoding=["'])([^"']+)(["'][^>]*\?>)"#).unwrap());
+static RE_DOUBLE_XML_DECL: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)<\?xml\?xml\s+").unwrap());
 static RE_DOUBLE_CLOSE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\?\?>\s*").unwrap());
 // Markup that can hold an attribute. CDATA sections and comments are matched
 // too so the tag pattern never looks inside them.
-static RE_TAG_OR_OPAQUE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?s)<!\[CDATA\[.*?\]\]>|<!--.*?-->|<[A-Za-z][^<>]*>").unwrap()
-});
+static RE_TAG_OR_OPAQUE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?s)<!\[CDATA\[.*?\]\]>|<!--.*?-->|<[A-Za-z][^<>]*>").unwrap());
 // Quoted values are matched first so an `a=b` inside one is left alone.
 static RE_UNQUOTED_ATTR: Lazy<Regex> =
     Lazy::new(|| Regex::new(r#""[^"]*"|'[^']*'|(\s+[\w:]+)=([^\s>"']+)"#).unwrap());
@@ -160,7 +157,11 @@ fn decode_to_utf8(input: &[u8]) -> (Vec<u8>, &'static str) {
 
     if let Some(name) = declared {
         if name.starts_with("utf-16") {
-            let enc = if name == "utf-16be" { UTF_16BE } else { UTF_16LE };
+            let enc = if name == "utf-16be" {
+                UTF_16BE
+            } else {
+                UTF_16LE
+            };
             let (decoded, _, _) = enc.decode(input);
             return (decoded.into_owned().into_bytes(), "utf-16");
         }
@@ -191,8 +192,11 @@ fn preview_needs_fix(input: &[u8], actual_encoding: &str) -> bool {
     find_bytes(&preview, b"?xml?xml").is_some()
         || find_bytes(&preview, b"??>").is_some()
         || (find_bytes(&preview, b"rss:").is_some()
-            && find_bytes(&input[..input.len().min(2000)].to_ascii_lowercase_vec(), b"xmlns:rss")
-                .is_none())
+            && find_bytes(
+                &input[..input.len().min(2000)].to_ascii_lowercase_vec(),
+                b"xmlns:rss",
+            )
+            .is_none())
         || (find_bytes(&preview, b"utf-16").is_some() && actual_encoding != "utf-16")
 }
 
@@ -269,7 +273,8 @@ mod tests {
 
     #[test]
     fn fixes_double_xml_decl() {
-        let input = br#"<?xml?xml version="1.0" encoding="UTF-8" ??><rss version="2.0"><channel/></rss>"#;
+        let input =
+            br#"<?xml?xml version="1.0" encoding="UTF-8" ??><rss version="2.0"><channel/></rss>"#;
         let out = prepare(input).unwrap();
         assert!(!out.starts_with(b"<?xml?xml"));
         assert!(find_bytes(&out, b"<?xml ").is_some());
@@ -303,11 +308,14 @@ mod tests {
     #[test]
     fn handles_utf16_mislabeled_as_utf8() {
         // Declares UTF-16 but bytes are UTF-8 — should be treated as UTF-8.
-        let input = b"<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n<rss version=\"2.0\"><channel/></rss>";
+        let input =
+            b"<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n<rss version=\"2.0\"><channel/></rss>";
         let out = prepare(input).unwrap();
         // Encoding attr rewritten to utf-8.
-        assert!(find_bytes(&out, b"encoding=\"utf-8\"").is_some()
-            || find_bytes(&out, b"encoding='utf-8'").is_some());
+        assert!(
+            find_bytes(&out, b"encoding=\"utf-8\"").is_some()
+                || find_bytes(&out, b"encoding='utf-8'").is_some()
+        );
     }
 
     #[test]

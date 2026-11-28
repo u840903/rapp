@@ -80,10 +80,11 @@ fn has_timezone(s: &str) -> bool {
     }
     let bytes = s.as_bytes();
     for i in (bytes.len().saturating_sub(6)..bytes.len()).rev() {
-        if bytes[i] == b'+' || bytes[i] == b'-' {
-            if i > 0 && (bytes[i - 1].is_ascii_digit() || bytes[i - 1] == b' ') {
-                return true;
-            }
+        if (bytes[i] == b'+' || bytes[i] == b'-')
+            && i > 0
+            && (bytes[i - 1].is_ascii_digit() || bytes[i - 1] == b' ')
+        {
+            return true;
         }
     }
     let upper_tail = s
@@ -135,9 +136,7 @@ fn fix_tz_hour_only(s: &str) -> Option<String> {
         return None;
     }
     let tail = &bytes[bytes.len() - 3..];
-    if (tail[0] == b'+' || tail[0] == b'-')
-        && tail[1].is_ascii_digit()
-        && tail[2].is_ascii_digit()
+    if (tail[0] == b'+' || tail[0] == b'-') && tail[1].is_ascii_digit() && tail[2].is_ascii_digit()
     {
         let before = bytes.len().checked_sub(4).map(|i| bytes[i]).unwrap_or(0);
         if before.is_ascii_digit() || before == b':' {
