@@ -6,6 +6,14 @@ All notable changes to rapp are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
+### Added
+
+- `itunes_episode`, `itunes_season` and `itunes_episode_type` on entries in
+  `to_dict()`. The episode and season numbers are integers (`None` when the
+  feed's value isn't a whole number); the episode type is lowercased.
+
 ## [0.1.0] - 2026-11-29
 
 First public release.
@@ -30,5 +38,6 @@ First public release.
 - The feed image in RDF feeds, where `<image>` sits beside `<channel>`.
 - A benchmark against fastfeedparser and feedparser on 200 real-world feeds.
 
-[Unreleased]: https://github.com/u840903/rapp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/u840903/rapp/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/u840903/rapp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/u840903/rapp/releases/tag/v0.1.0

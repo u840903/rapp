@@ -171,6 +171,9 @@ mod tests {
     <title>Episode 1</title>
     <itunes:image href="https://img.example/ep1.jpg"></itunes:image>
     <itunes:duration>1:00</itunes:duration>
+    <itunes:episode>7</itunes:episode>
+    <itunes:season>2</itunes:season>
+    <itunes:episodeType>bonus</itunes:episodeType>
   </item>
   <item><title>Episode 2</title></item>
 </channel></rss>"#;
@@ -186,7 +189,10 @@ mod tests {
             Some("https://img.example/ep1.jpg")
         );
         assert_eq!(e.itunes_duration.as_deref(), Some("1:00"));
+        assert_eq!((e.itunes_episode, e.itunes_season), (Some(7), Some(2)));
+        assert_eq!(e.itunes_episode_type.as_deref(), Some("bonus"));
         assert_eq!(feed.entries[1].itunes_image, None);
         assert_eq!(feed.entries[1].itunes_duration, None);
+        assert_eq!(feed.entries[1].itunes_episode, None);
     }
 }

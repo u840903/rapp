@@ -23,8 +23,8 @@ for entry in feed.entries:
   truncated downloads, wrong encodings, HTML entities, unquoted attributes and
   unclosed tags, and returns what it can instead of giving up
   ([details](#what-it-copes-with)).
-- **Podcast-aware.** Enclosures, Media RSS and `itunes:image` /
-  `itunes:duration` come out as structured fields.
+- **Podcast-aware.** Enclosures, Media RSS and the iTunes image, duration,
+  episode, season and episode type come out as structured fields.
 - **Typed.** Ships type stubs, including `TypedDict`s for `to_dict()`.
 
 ## Install
@@ -109,7 +109,8 @@ read-only and safe to share between threads.
 - **feed:** `links`, `image` (`url`, `title`, `link`, `width`, `height`),
   `itunes_image`, `authors`, `categories`
 - **entry:** `links`, `itunes_image`, `itunes_duration` (as written in the
-  feed), `authors`, `categories`, `enclosures`, `media`
+  feed), `itunes_episode` and `itunes_season` (integers), `itunes_episode_type`
+  (lowercased), `authors`, `categories`, `enclosures`, `media`
 
 Every key is always present: a missing value is `None` or an empty list. See
 [`src/rapp/_rapp.pyi`](src/rapp/_rapp.pyi) for the full schema.

@@ -152,6 +152,9 @@ fn entry_to_dict<'py>(py: Python<'py>, e: &core::Entry) -> PyResult<Bound<'py, P
     d.set_item("id", &e.id)?;
     d.set_item("itunes_image", &e.itunes_image)?;
     d.set_item("itunes_duration", &e.itunes_duration)?;
+    d.set_item("itunes_episode", e.itunes_episode)?;
+    d.set_item("itunes_season", e.itunes_season)?;
+    d.set_item("itunes_episode_type", &e.itunes_episode_type)?;
     d.set_item("authors", people_to_list(py, &e.authors)?)?;
     d.set_item("categories", categories_to_list(py, &e.categories)?)?;
     d.set_item("enclosures", enclosures_to_list(py, &e.enclosures)?)?;
