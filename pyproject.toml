@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "rapp"
-version = "1.0.0a0"
+dynamic = ["version"]
 description = "Fast, forgiving RSS, Atom, RDF and JSON Feed parser for Python, written in Rust"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -51,25 +51,3 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501", "RUF001"]
-
-[tool.cibuildwheel]
-build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
-skip = "*-musllinux_i686 *-win32 pp*"
-build-frontend = "build"
-before-all = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal"
-environment = { PATH = "$HOME/.cargo/bin:$PATH" }
-
-[tool.cibuildwheel.linux]
-archs = ["x86_64", "aarch64"]
-before-all = """\
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal && \
-source $HOME/.cargo/env && \
-rustup target add aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu 2>/dev/null || true\
-"""
-
-[tool.cibuildwheel.macos]
-archs = ["x86_64", "arm64"]
-environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
-
-[tool.cibuildwheel.windows]
-archs = ["AMD64"]

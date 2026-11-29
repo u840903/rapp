@@ -6,6 +6,8 @@ All notable changes to rapp are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 First public release.
 
 ### Added
@@ -27,3 +29,6 @@ First public release.
 - `24:00` times roll over to the next day.
 - The feed image in RDF feeds, where `<image>` sits beside `<channel>`.
 - A benchmark against fastfeedparser and feedparser on 200 real-world feeds.
+
+[Unreleased]: https://github.com/u840903/rapp/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/u840903/rapp/releases/tag/v0.1.0
