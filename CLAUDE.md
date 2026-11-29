@@ -32,4 +32,4 @@ python benchmark/benchmark.py    # needs feedparser and fastfeedparser for the c
 
 - A new field needs the model (`model.rs`), the parser, `entry_to_dict` / `feed_to_dict` in `rapp-py`, the stub in `_rapp.pyi`, the key list in `tests/test_api.py`, and the snapshots (delete the affected `.json` files in `tests/feeds/` and rerun pytest to regenerate them, then review the diff).
 - Every fix for a feed seen in the wild gets a test in `tests/test_behaviour.py` and, where it fits, a line in the README's "What it copes with" table.
-- CI (`.github/workflows/ci.yml`) runs fmt, clippy, ruff and cargo test, then builds and runs pytest on Linux, macOS and Windows with Python 3.10 and 3.14.
+- CI (`.github/workflows/ci.yml`) runs fmt, clippy, ruff and cargo test, then builds and runs pytest on Linux with Python 3.10 and 3.14.

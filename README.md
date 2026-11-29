@@ -35,7 +35,7 @@ rapp isn't on PyPI yet. Install it from GitHub; building needs a
 pip install git+https://github.com/u840903/rapp
 ```
 
-Python 3.10 to 3.14 on Linux, macOS and Windows.
+Python 3.10 to 3.14.
 
 ## Usage
 
