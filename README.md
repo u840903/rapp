@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/u840903/rapp/actions/workflows/ci.yml/badge.svg)](https://github.com/u840903/rapp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue.svg)
+[![PyPI](https://img.shields.io/pypi/v/rapp.svg)](https://pypi.org/project/rapp/)
+[![Python](https://img.shields.io/pypi/pyversions/rapp.svg)](https://pypi.org/project/rapp/)
 
 A fast, forgiving RSS, Atom, RDF and JSON Feed parser for Python, written in Rust.
 
@@ -28,14 +29,13 @@ for entry in feed.entries:
 
 ## Install
 
-rapp isn't on PyPI yet. Install it from GitHub; building needs a
-[Rust toolchain](https://rustup.rs):
-
 ```bash
-pip install git+https://github.com/u840903/rapp
+pip install rapp
 ```
 
-Python 3.10 to 3.14.
+Wheels cover Python 3.10 and later on Linux (x86_64 and ARM, glibc and musl),
+macOS (Intel and Apple Silicon) and Windows. Anywhere else pip builds from
+source, which needs a [Rust toolchain](https://rustup.rs).
 
 ## Usage
 
@@ -181,6 +181,11 @@ The Rust parser lives in `crates/rapp-core` and has no Python dependency.
 Snapshot tests compare every feed in `tests/feeds/` with the expected JSON
 next to it; see [`tests/test_snapshots.py`](tests/test_snapshots.py) for how
 to add one.
+
+To release: bump `version` in `Cargo.toml` (the only place it lives), move
+the changelog's "Unreleased" notes under the new version, merge, then publish
+a GitHub release tagged `vX.Y.Z`. The release workflow builds the wheels, tests
+them on every platform and uploads them to PyPI.
 
 Bugs and ideas are welcome as [issues](https://github.com/u840903/rapp/issues).
 A feed that rapp gets wrong is the most useful report there is. To report a

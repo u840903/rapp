@@ -6,7 +6,7 @@ rapp is a Rust feed parser (RSS, Atom, RDF, JSON Feed) exposed to Python with py
 
 - `crates/rapp-core/`: the parser, pure Rust. `lib.rs` detects the format and dispatches to `rss.rs`, `atom.rs`, `rdf.rs` or `json_feed.rs`; `model.rs` holds the output types, `preprocess.rs` encoding detection and malformed-XML repair, `date.rs` date normalising, `xml_util.rs` shared helpers.
 - `crates/rapp-py/`: the pyo3 bindings. `Feed` and `Entry` expose the common fields as getters; everything else is in `to_dict()`.
-- `src/rapp/`: the Python package. `__init__.py` re-exports the extension and defines `__version__` and `FeedParseError` (= `ValueError`); `_rapp.pyi` is the type stub.
+- `src/rapp/`: the Python package. `__init__.py` re-exports the extension and defines `__version__` (read from the installed package metadata) and `FeedParseError` (= `ValueError`); `_rapp.pyi` is the type stub.
 - `tests/`: `test_api.py` (public API), `test_behaviour.py` (broken real-world input), `test_snapshots.py` (every feed in `tests/feeds/` against its expected JSON).
 - `benchmark/`: `benchmark.py` and its 200-feed corpus.
 
@@ -32,4 +32,6 @@ python benchmark/benchmark.py    # needs feedparser and fastfeedparser for the c
 
 - A new field needs the model (`model.rs`), the parser, `entry_to_dict` / `feed_to_dict` in `rapp-py`, the stub in `_rapp.pyi`, the key list in `tests/test_api.py`, and the snapshots (delete the affected `.json` files in `tests/feeds/` and rerun pytest to regenerate them, then review the diff).
 - Every fix for a feed seen in the wild gets a test in `tests/test_behaviour.py` and, where it fits, a line in the README's "What it copes with" table.
+- The version lives only in `Cargo.toml` (`[workspace.package]`); maturin passes it to the Python package. The extension is built against the stable ABI (abi3, Python 3.10+), so there is one wheel per platform.
+- Releases: publishing a GitHub release runs `.github/workflows/release.yml`, which builds and tests the wheels and uploads them to PyPI by trusted publishing (environment `pypi`). Running it by hand builds without uploading.
 - CI (`.github/workflows/ci.yml`) runs fmt, clippy, ruff and cargo test, then builds and runs pytest on Linux with Python 3.10 and 3.14.

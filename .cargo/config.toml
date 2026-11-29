@@ -1,0 +1,8 @@
+# Python extension modules resolve the Python C API when they are loaded, so
+# the macOS linker must allow undefined symbols. maturin adds this itself;
+# this lets plain `cargo build` / `cargo test` work on macOS too.
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]
+
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]
