@@ -310,6 +310,9 @@ enum ElementKind {
     ItemSource,
     ItunesImage,
     ItunesDuration,
+    ItunesEpisode,
+    ItunesSeason,
+    ItunesEpisodeType,
     ContentEncoded,
     DcCreator,
     DcDate,
@@ -399,6 +402,9 @@ fn classify(prefix: &Option<Vec<u8>>, local: &[u8], stack: &[ElementKind]) -> El
             b"summary" => ElementKind::ItunesSummary,
             b"image" => ElementKind::ItunesImage,
             b"duration" => ElementKind::ItunesDuration,
+            b"episode" => ElementKind::ItunesEpisode,
+            b"season" => ElementKind::ItunesSeason,
+            b"episodeType" => ElementKind::ItunesEpisodeType,
             _ => ElementKind::Unknown,
         };
     }
@@ -661,8 +667,30 @@ fn handle_end(
                 set_if_empty(&mut item.itunes_duration, text);
             }
         }
+        ElementKind::ItunesEpisode => {
+            if let Some(item) = current_item.as_mut() {
+                item.itunes_episode = item.itunes_episode.or(parse_number(&text));
+            }
+        }
+        ElementKind::ItunesSeason => {
+            if let Some(item) = current_item.as_mut() {
+                item.itunes_season = item.itunes_season.or(parse_number(&text));
+            }
+        }
+        ElementKind::ItunesEpisodeType => {
+            if let Some(item) = current_item.as_mut() {
+                set_if_empty(
+                    &mut item.itunes_episode_type,
+                    text.trim().to_ascii_lowercase(),
+                );
+            }
+        }
         _ => {}
     }
+}
+
+fn parse_number(text: &str) -> Option<u32> {
+    text.trim().parse().ok()
 }
 
 fn set_if_empty(target: &mut Option<String>, value: String) {

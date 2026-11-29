@@ -66,6 +66,9 @@ class EntryDict(TypedDict):
     id: str | None
     itunes_image: str | None
     itunes_duration: str | None
+    itunes_episode: int | None
+    itunes_season: int | None
+    itunes_episode_type: str | None
     authors: list[Person]
     categories: list[Category]
     enclosures: list[Enclosure]

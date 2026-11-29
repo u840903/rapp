@@ -29,6 +29,13 @@ pub struct Entry {
     pub id: Option<String>,
     pub itunes_image: Option<String>,
     pub itunes_duration: Option<String>,
+    /// `<itunes:episode>`, when it is a whole number.
+    pub itunes_episode: Option<u32>,
+    /// `<itunes:season>`, when it is a whole number.
+    pub itunes_season: Option<u32>,
+    /// `<itunes:episodeType>`, lowercased: "full", "trailer" or "bonus" in
+    /// feeds that follow Apple's spec.
+    pub itunes_episode_type: Option<String>,
     pub authors: Vec<Person>,
     pub categories: Vec<Category>,
     pub enclosures: Vec<Enclosure>,

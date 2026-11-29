@@ -171,6 +171,21 @@ def test_itunes_fields_and_enclosures():
     ]
 
 
+def test_itunes_episode_markers():
+    data = rss(
+        "<item><guid>a</guid><itunes:episode> 12 </itunes:episode>"
+        "<itunes:season>3</itunes:season>"
+        "<itunes:episodeType>Trailer</itunes:episodeType></item>"
+        "<item><guid>b</guid><itunes:episode>twelve</itunes:episode></item>"
+    )
+    a, b = rapp.parse(data).to_dict()["entries"]
+    assert (a["itunes_episode"], a["itunes_season"]) == (12, 3)
+    assert a["itunes_episode_type"] == "trailer"
+    assert b["itunes_episode"] is None
+    assert b["itunes_season"] is None
+    assert b["itunes_episode_type"] is None
+
+
 def test_categories_content_and_media():
     data = b"""<rss version="2.0"
         xmlns:content="http://purl.org/rss/1.0/modules/content/"
