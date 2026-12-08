@@ -1,4 +1,6 @@
-# rapp
+**rapp** [rapː] *adjective* (Swedish): quick, brisk, prompt.
+
+<hr />
 
 [![CI](https://github.com/u840903/rapp/actions/workflows/ci.yml/badge.svg)](https://github.com/u840903/rapp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
