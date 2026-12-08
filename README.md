@@ -2,12 +2,11 @@
 
 <hr />
 
+Fast, forgiving RSS, Atom, RDF and JSON Feed parser for Python, written in Rust
+
 [![CI](https://github.com/u840903/rapp/actions/workflows/ci.yml/badge.svg)](https://github.com/u840903/rapp/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/rapp.svg)](https://pypi.org/project/rapp/)
 [![Python](https://img.shields.io/pypi/pyversions/rapp.svg)](https://pypi.org/project/rapp/)
-
-A fast, forgiving RSS, Atom, RDF and JSON Feed parser for Python, written in Rust.
 
 ```python
 import rapp
@@ -18,16 +17,18 @@ for entry in feed.entries:
     print(entry.published, entry.title, entry.link)
 ```
 
-- **Fast.** About 4,300 feeds a second on one core and 18,000 with
-  `parse_many`, 135 to 570 times faster than `feedparser`
-  ([benchmark](#benchmark)).
+- **Fast.** 4,351 feeds a second on one core and 18,304 with
+  `parse_many`, 135 to 568 times faster than `feedparser`
+  ([benchmark](https://github.com/u840903/rapp#benchmark)).
 - **Forgiving.** Real feeds are broken in all sorts of ways. rapp reads
   truncated downloads, wrong encodings, HTML entities, unquoted attributes and
   unclosed tags, and returns what it can instead of giving up
-  ([details](#what-it-copes-with)).
+  ([details](https://github.com/u840903/rapp#what-it-copes-with)).
 - **Podcast-aware.** Enclosures, Media RSS and the iTunes image, duration,
-  episode, season and episode type come out as structured fields.
-- **Typed.** Ships type stubs, including `TypedDict`s for `to_dict()`.
+  episode, season and episode type come out as structured fields
+  ([tests](https://github.com/u840903/rapp/blob/main/tests/test_behaviour.py)).
+- **Typed.** Ships type stubs, including `TypedDict`s for `to_dict()`
+  ([`_rapp.pyi`](https://github.com/u840903/rapp/blob/main/src/rapp/_rapp.pyi)).
 
 ## Install
 
@@ -115,7 +116,7 @@ read-only and safe to share between threads.
   (lowercased), `authors`, `categories`, `enclosures`, `media`
 
 Every key is always present: a missing value is `None` or an empty list. See
-[`src/rapp/_rapp.pyi`](src/rapp/_rapp.pyi) for the full schema.
+[`src/rapp/_rapp.pyi`](https://github.com/u840903/rapp/blob/main/src/rapp/_rapp.pyi) for the full schema.
 
 ### Formats
 
@@ -153,7 +154,8 @@ Each of these comes from a feed that broke a parser in production:
 ## Benchmark
 
 Parsing the bundled corpus of 200 real-world feeds (45 MB, 6,600 entries) on
-an Apple M4 Pro (14 cores), Python 3.14.7, fastest of five runs:
+an Apple M4 Pro (14 cores), Python 3.14.7, recorded on 2026-11-29. Each
+parser's fastest of five runs, except feedparser, which runs once:
 
 | Parser | Time | Feeds/s | vs feedparser |
 |---|---:|---:|---:|
@@ -171,19 +173,19 @@ python benchmark/benchmark.py
 
 ## Development
 
+[CI](https://github.com/u840903/rapp/blob/main/.github/workflows/ci.yml) runs these checks; locally:
+
 ```bash
-cargo test                          # Rust tests
-pip install -e . pytest             # build the extension, then
-pytest                              # Python tests
-cargo fmt && cargo clippy           # Rust style and lints
-ruff check . && ruff format .       # Python style and lints
+cargo fmt && cargo clippy --all-targets -- -D warnings   # Rust style and lints
+ruff check . && ruff format .                            # Python style and lints
+cargo test                                               # Rust tests
+pip install -e . pytest && pytest                        # build the extension, Python tests
 ```
 
-The Rust parser lives in `crates/rapp-core` and has no Python dependency.
-`crates/rapp-py` holds the pyo3 bindings and `src/rapp` the Python package.
 Snapshot tests compare every feed in `tests/feeds/` with the expected JSON
-next to it; see [`tests/test_snapshots.py`](tests/test_snapshots.py) for how
-to add one.
+next to it; see [`tests/test_snapshots.py`](https://github.com/u840903/rapp/blob/main/tests/test_snapshots.py)
+for how to add one. Benchmark: `python benchmark/benchmark.py`
+(see [Benchmark](https://github.com/u840903/rapp#benchmark)).
 
 To release: bump `version` in `Cargo.toml` (the only place it lives), move
 the changelog's "Unreleased" notes under the new version, merge, then publish
@@ -192,9 +194,9 @@ them on every platform and uploads them to PyPI.
 
 Bugs and ideas are welcome as [issues](https://github.com/u840903/rapp/issues).
 A feed that rapp gets wrong is the most useful report there is. To report a
-security issue, see [SECURITY.md](SECURITY.md).
+security issue, see [SECURITY.md](https://github.com/u840903/rapp/blob/main/SECURITY.md).
 
-## Background
+## Credits
 
 rapp started as a fork of Kagi's
 [fastfeedparser](https://github.com/kagisearch/fastfeedparser), took
@@ -203,4 +205,4 @@ The test and benchmark feeds come from fastfeedparser.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/u840903/rapp/blob/main/LICENSE).
